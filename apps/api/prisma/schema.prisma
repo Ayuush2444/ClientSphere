@@ -1,0 +1,276 @@
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  QUALIFIED
+  UNQUALIFIED
+  CONVERTED
+}
+
+enum LeadSource {
+  WEBSITE
+  REFERRAL
+  LINKEDIN
+  CAMPAIGN
+  COLD_CALL
+  OTHER
+}
+
+enum OpportunityStatus {
+  OPEN
+  WON
+  LOST
+}
+
+enum ActivityType {
+  CALL
+  EMAIL
+  MEETING
+  TASK
+  NOTE
+}
+
+enum ActivityStatus {
+  PLANNED
+  COMPLETED
+  CANCELLED
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String
+  email        String   @unique
+  passwordHash String
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt
+
+  roles                       UserRole[]
+  assignedLeads               Lead[] @relation("LeadAssignee")
+  createdLeads                Lead[] @relation("LeadCreator")
+  createdCompanies            Company[] @relation("CompanyCreator")
+  createdContacts             Contact[] @relation("ContactCreator")
+  ownedOpportunities          Opportunity[] @relation("OpportunityOwner")
+  opportunityTeamMemberships  OpportunityTeamMember[]
+  assignedActivities          Activity[] @relation("ActivityAssignee")
+  createdActivities           Activity[] @relation("ActivityCreator")
+  refreshTokens RefreshToken[]
+}
+
+model Role {
+  id          String     @id @default(uuid()) @db.Uuid
+  name        String     @unique
+  description String?
+  createdAt   DateTime   @default(now()) @db.Timestamptz(6)
+
+  users UserRole[]
+}
+
+model UserRole {
+  userId String @db.Uuid
+  roleId String @db.Uuid
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+}
+
+model Company {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String
+  website     String?
+  industry    String?
+  phone       String?
+  address     String?
+  createdById String   @db.Uuid
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt
+
+  createdBy    User              @relation("CompanyCreator", fields: [createdById], references: [id])
+  contacts     ContactCompany[]
+  leads        Lead[]
+  opportunities Opportunity[]
+  activities   Activity[]
+
+  @@index([name])
+}
+
+model Contact {
+  id          String   @id @default(uuid()) @db.Uuid
+  firstName   String
+  lastName    String
+  email       String?
+  phone       String?
+  jobTitle    String?
+  createdById String   @db.Uuid
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt
+
+  createdBy    User              @relation("ContactCreator", fields: [createdById], references: [id])
+  companies    ContactCompany[]
+  opportunities Opportunity[]
+  activities   Activity[]
+
+  @@index([email])
+  @@index([lastName, firstName])
+}
+
+model ContactCompany {
+  contactId String   @db.Uuid
+  companyId String   @db.Uuid
+  isPrimary Boolean  @default(false)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  contact Contact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@id([contactId, companyId])
+  @@index([companyId])
+}
+
+model Lead {
+  id          String     @id @default(uuid()) @db.Uuid
+  firstName   String
+  lastName    String
+  email       String?
+  phone       String?
+  source      LeadSource @default(OTHER)
+  status      LeadStatus @default(NEW)
+  score       Int        @default(0)
+  companyId   String?    @db.Uuid
+  assignedToId String?   @db.Uuid
+  createdById String     @db.Uuid
+  createdAt   DateTime   @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime   @updatedAt
+
+  company    Company? @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  assignedTo User?    @relation("LeadAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  createdBy  User     @relation("LeadCreator", fields: [createdById], references: [id])
+  activities Activity[]
+
+  @@index([status])
+  @@index([assignedToId])
+  @@index([email])
+}
+
+model Pipeline {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt
+
+  stages        PipelineStage[]
+  opportunities Opportunity[]
+}
+
+model PipelineStage {
+  id         String   @id @default(uuid()) @db.Uuid
+  name       String
+  order      Int
+  probability Int     @default(0)
+  pipelineId String   @db.Uuid
+
+  pipeline      Pipeline      @relation(fields: [pipelineId], references: [id], onDelete: Cascade)
+  opportunities Opportunity[]
+
+  @@unique([pipelineId, name])
+  @@unique([pipelineId, order])
+}
+
+model Opportunity {
+  id          String            @id @default(uuid()) @db.Uuid
+  name        String
+  description String?
+  amount      Decimal?          @db.Decimal(14, 2)
+  currency    String            @default("INR")
+  status      OpportunityStatus @default(OPEN)
+  expectedCloseDate DateTime?   @db.Date
+  companyId   String?           @db.Uuid
+  contactId   String?           @db.Uuid
+  pipelineId  String            @db.Uuid
+  stageId     String            @db.Uuid
+  ownerId     String            @db.Uuid
+  createdAt   DateTime          @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime          @updatedAt
+
+  company     Company?       @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  contact     Contact?       @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  pipeline    Pipeline       @relation(fields: [pipelineId], references: [id])
+  stage       PipelineStage  @relation(fields: [stageId], references: [id])
+  owner       User           @relation("OpportunityOwner", fields: [ownerId], references: [id])
+  teamMembers OpportunityTeamMember[]
+  activities  Activity[]
+
+  @@index([status])
+  @@index([ownerId])
+  @@index([pipelineId, stageId])
+}
+
+model OpportunityTeamMember {
+  opportunityId String   @db.Uuid
+  userId        String   @db.Uuid
+  joinedAt      DateTime @default(now()) @db.Timestamptz(6)
+
+  opportunity Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([opportunityId, userId])
+  @@index([userId])
+}
+
+model Activity {
+  id          String         @id @default(uuid()) @db.Uuid
+  title       String
+  description String?
+  type        ActivityType
+  status      ActivityStatus @default(PLANNED)
+  dueDate     DateTime?      @db.Timestamptz(6)
+  completedAt DateTime?      @db.Timestamptz(6)
+
+  leadId        String? @db.Uuid
+  contactId     String? @db.Uuid
+  companyId     String? @db.Uuid
+  opportunityId String? @db.Uuid
+
+  assignedToId String? @db.Uuid
+  createdById  String  @db.Uuid
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt
+
+  lead        Lead?        @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  contact     Contact?     @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  company     Company?     @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  opportunity Opportunity? @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
+
+  assignedTo User? @relation("ActivityAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  createdBy  User  @relation("ActivityCreator", fields: [createdById], references: [id])
+
+  @@index([dueDate])
+  @@index([status])
+  @@index([assignedToId])
+}
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  tokenHash String    @unique
+  userId    String    @db.Uuid
+  expiresAt DateTime  @db.Timestamptz(6)
+  revokedAt DateTime? @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}

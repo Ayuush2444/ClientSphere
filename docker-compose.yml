@@ -1,0 +1,103 @@
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: clientsphere-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: "clientsphere"
+      POSTGRES_PASSWORD: "clientsphere_dev_password"
+      POSTGRES_DB: "clientsphere_db"
+    ports:
+      - "${POSTGRES_PORT:-55432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U clientsphere -d clientsphere_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: clientsphere-redis
+    restart: unless-stopped
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  intelligence:
+    build:
+      context: ./services/intelligence
+    container_name: clientsphere-intelligence
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: ./apps/api
+    container_name: clientsphere-api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: "production"
+      API_PORT: "5000"
+      DATABASE_URL: "postgresql://clientsphere:clientsphere_dev_password@postgres:5432/clientsphere_db?schema=public"
+      REDIS_URL: "redis://redis:6379"
+      INTELLIGENCE_URL: "http://intelligence:8000"
+      WEB_ORIGIN: "http://localhost:3000"
+      JWT_ACCESS_SECRET: "${JWT_ACCESS_SECRET}"
+      JWT_REFRESH_SECRET: "${JWT_REFRESH_SECRET}"
+    ports:
+      - "5000:5000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      intelligence:
+        condition: service_healthy
+
+  worker:
+    build:
+      context: ./apps/api
+    container_name: clientsphere-worker
+    restart: unless-stopped
+    command: ["npm", "run", "worker:start"]
+    environment:
+      NODE_ENV: "production"
+      DATABASE_URL: "postgresql://clientsphere:clientsphere_dev_password@postgres:5432/clientsphere_db?schema=public"
+      REDIS_URL: "redis://redis:6379"
+      INTELLIGENCE_URL: "http://intelligence:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      intelligence:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./apps/web
+    container_name: clientsphere-web
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
+volumes:
+  postgres_data:
+  redis_data:

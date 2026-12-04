@@ -1,0 +1,17 @@
+{
+  "name": "clientsphere",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Enterprise CRM, Sales Pipeline and Workflow Automation Platform",
+  "scripts": {
+    "dev": "concurrently -k -n WEB,API \"npm:dev:web\" \"npm:dev:api\"",
+    "dev:web": "npm --prefix apps/web run dev",
+    "dev:api": "npm --prefix apps/api run dev",
+    "build:web": "npm --prefix apps/web run build",
+    "build:api": "npm --prefix apps/api run build",
+    "test:api": "npm --prefix apps/api run test"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}
