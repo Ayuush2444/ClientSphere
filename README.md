@@ -2,12 +2,6 @@
 
 ### Enterprise CRM, Sales Pipeline & Workflow Automation Platform
 
-\<p align="center">   A full-stack CRM platform for managing customer relationships, tracking sales opportunities, and automating business workflows. \</p>
-
-\<p align="center">   \<img src="[https://img.shields.io/badge/Next.js-Frontend-black?logo=next.js](https://img.shields.io/badge/Next.js-Frontend-black?logo=next.js)" alt="Next.js" />   \<img src="[https://img.shields.io/badge/Node.js-Backend-339933?logo=node.js&logoColor=white](https://img.shields.io/badge/Node.js-Backend-339933?logo=node.js\&logoColor=white)" alt="Node.js" />   \<img src="[https://img.shields.io/badge/TypeScript-Language-3178C6?logo=typescript&logoColor=white](https://img.shields.io/badge/TypeScript-Language-3178C6?logo=typescript\&logoColor=white)" alt="TypeScript" />   \<img src="[https://img.shields.io/badge/PostgreSQL-Database-4169E1?logo=postgresql&logoColor=white](https://img.shields.io/badge/PostgreSQL-Database-4169E1?logo=postgresql\&logoColor=white)" alt="PostgreSQL" />   \<img src="[https://img.shields.io/badge/Redis-Queue%20%26%20Cache-DC382D?logo=redis&logoColor=white](https://img.shields.io/badge/Redis-Queue%20%26%20Cache-DC382D?logo=redis\&logoColor=white)" alt="Redis" />   \<img src="[https://img.shields.io/badge/Docker-Containerization-2496ED?logo=docker&logoColor=white](https://img.shields.io/badge/Docker-Containerization-2496ED?logo=docker\&logoColor=white)" alt="Docker" /> \</p>
-
----
-
 ## Overview
 
 **ClientSphere** is an enterprise-oriented Customer Relationship Management (CRM) platform designed to streamline sales operations, organize customer information, and improve visibility across the sales lifecycle.
